@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Running Dashboard PRO</title>
+  <style>
+    body {
+      font-family: Inter, Arial;
+      background: #0f172a;
+      color: #e5e7eb;
+      padding: 20px;
+    }
+
+    .card {
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 16px;
+      max-width: 450px;
+      margin: auto;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    select, input, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 10px;
+      border: none;
+      font-size: 14px;
+    }
+
+    input, select {
+      background: #334155;
+      color: white;
+    }
+
+    button {
+      background: #22c55e;
+      color: black;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .section {
+      margin-top: 20px;
+      line-height: 1.6;
+    }
+
+    .badge {
+      margin-top: 10px;
+      padding: 8px;
+      border-radius: 8px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    .good { background: #16a34a; }
+    .warn { background: #f59e0b; }
+    .bad { background: #ef4444; }
+
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h2>🏃 Running Dashboard PRO</h2>
+
+  <label>Select Distance</label>
+  <select id="distance">
+    <option value="5">5K</option>
+    <option value="10" selected>10K</option>
+    <option value="21">Half Marathon</option>
+  </select>
+
+  <label>Enter Pace (mm:ss)</label>
+  <input id="pace" placeholder="e.g. 6:39">
+
+  <button onclick="calculate()">Analyze</button>
+
+  <div id="output"></div>
+</div>
+
+<script>
+function parsePace(p) {
+  let [m, s] = p.split(":").map(Number);
+  return m + s / 60;
+}
+
+function format(p) {
+  let min = Math.floor(p);
+  let sec = Math.round((p - min) * 60);
+  if (sec === 60) { min++; sec = 0; }
+  return `${min}:${sec.toString().padStart(2,'0')}/km`;
+}
+
+function marathonTime(pace) {
+  let totalMin = pace * 42.195;
+  let h = Math.floor(totalMin / 60);
+  let m = Math.round(totalMin % 60);
+  return `${h}h ${m}m`;
+}
+
+function calculate() {
+  let paceInput = document.getElementById("pace").value;
+  let dist = document.getElementById("distance").value;
+
+  if (!paceInput.includes(":")) return;
+
+  let pace = parsePace(paceInput);
+
+  let p5, p10, p21, p42;
+
+  if (dist == 5) {
+    p5 = pace;
+    p10 = pace * 1.04;
+    p21 = pace * 1.10;
+    p42 = pace * 1.18;
+  } else if (dist == 10) {
+    p5 = pace * 0.96;
+    p10 = pace;
+    p21 = pace * 1.07;
+    p42 = pace * 1.15;
+  } else {
+    p5 = pace * 0.90;
+    p10 = pace * 0.94;
+    p21 = pace;
+    p42 = pace * 1.08;
+  }
+
+  let gap = ((p21 / p10 - 1) * 100).toFixed(1);
+
+  let badgeClass = "good";
+  let badgeText = "Excellent endurance";
+
+  if (gap > 10) {
+    badgeClass = "bad";
+    badgeText = "Endurance needs work";
+  } else if (gap > 7) {
+    badgeClass = "warn";
+    badgeText = "Average endurance";
+  }
+
+  // Training Zones
+  let easy = p10 * 1.25;
+  let tempo = p10 * 1.05;
+  let interval = p10 * 0.93;
+  let longRun = p10 * 1.15;
+
+  document.getElementById("output").innerHTML = `
+    <div class="section">
+    <strong>📊 Ideal Race Paces</strong><br>
+    5K: ${format(p5)}<br>
+    10K: ${format(p10)}<br>
+    HM: ${format(p21)}<br>
+    Marathon: ${format(p42)}
+    </div>
+
+    <div class="section">
+    <strong>🏁 Marathon Prediction</strong><br>
+    Pace: ${format(p42)}<br>
+    Time: ${marathonTime(p42)}
+    </div>
+
+    <div class="section">
+    <strong>⚡ Training Zones</strong><br>
+    Easy: ${format(easy)}<br>
+    Tempo: ${format(tempo)}<br>
+    Intervals: ${format(interval)}<br>
+    Long Run: ${format(longRun)}
+    </div>
+
+    <div class="badge ${badgeClass}">
+      HM vs 10K Gap: ${gap}% → ${badgeText}
+    </div>
+  `;
+}
+</script>
+
+</body>
+</html>
